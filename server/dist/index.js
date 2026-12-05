@@ -23,19 +23,24 @@ import { historyRouter } from './routes/history.js';
 import { adminHistoryRouter } from './routes/admin-history.js';
 import { developerRouter } from './routes/developer.js';
 const app = express();
-const corsOrigins = (process.env.JOIN_CORS_ORIGINS || 'http://localhost:5175,http://localhost:8080')
+const defaultCorsOrigins = [
+    'http://localhost:5175',
+    'http://127.0.0.1:5175',
+    'http://localhost:8080',
+    'http://127.0.0.1:8080',
+    'https://join.ssemarket.cn',
+    'https://test-join.ssemarket.cn',
+];
+const corsOrigins = (process.env.JOIN_CORS_ORIGINS || defaultCorsOrigins.join(','))
     .split(',')
     .map((s) => s.trim())
-    .filter(Boolean);
+    .filter((s) => s && s !== '*');
 app.use(cors({
     origin: (origin, cb) => {
         if (!origin)
             return cb(null, true);
-        if (corsOrigins.includes('*') || corsOrigins.includes(origin))
+        if (corsOrigins.includes(origin))
             return cb(null, true);
-        if (origin.endsWith('.ssemarket.cn') || origin.startsWith('http://localhost:')) {
-            return cb(null, true);
-        }
         cb(null, false);
     },
     credentials: true,
@@ -44,18 +49,7 @@ app.use(cors({
 const jsonLimitBytes = Math.ceil((config.uploads.maxResumeBytes * 4) / 3) + 1024 * 1024;
 app.use(express.json({ limit: jsonLimitBytes }));
 app.get('/api/health', (_req, res) => {
-    res.json({
-        code: 0,
-        message: 'ok',
-        data: {
-            service: 'join-platform',
-            devPlatformConfigured: isDevPlatformConfigured(),
-            ssoConfigured: isUnissoConfigured(),
-            mailConfigured: isMailConfigured(),
-            store: storeBackendLabel(),
-            time: new Date().toISOString(),
-        },
-    });
+    res.json({ code: 0, message: 'ok' });
 });
 app.use('/api/jobs', jobsRouter);
 app.use('/api/departments', departmentsRouter);
